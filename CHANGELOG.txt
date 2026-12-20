@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+- Updated for Nuclear Option 0.35.
+- New 3D HUD.
+- Its own start-up sequence, with a lamp and gauge test.
+- New, deeper engine sounds.
+- Fixed the attitude balls in the cockpit.
+
 ## 1.2.2
 - Workshop tag "PB-22 Trident" on the aircraft definition, so PB-22 liveries can be uploaded to the Steam Workshop (needs the game update from the end of October).
 - Landing gear pods are much tougher: they take damage at half the rate, stay attached until well past zero health like the engine bays, and their mounts to the fuselage are 50% stronger. They were the first thing to fall off.

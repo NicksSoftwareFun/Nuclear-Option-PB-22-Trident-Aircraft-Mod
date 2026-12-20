@@ -15,14 +15,14 @@
   "artifacts": [
     {
       "fileName": "PB22Trident.dll",
-      "version": "1.2.2",
+      "version": "1.3.0",
       "category": "release",
       "type": "plugin",
-      "gameVersion": "0.34.2",
-      "downloadUrl": "https://github.com/NicksSoftwareFun/nuclear-option-pb-22-trident-aircraft-mod/releases/download/v1.2.2/PB22Trident.dll",
-      "hash": "sha256:9A34BCB4B75A3F6E17981B208611673FB97ABFDEA2F0A8137AB088925629918C",
+      "gameVersion": "0.35.2",
+      "downloadUrl": "https://github.com/NicksSoftwareFun/nuclear-option-pb-22-trident-aircraft-mod/releases/download/v1.3.0/PB22Trident.dll",
+      "hash": "sha256:A7C43A6A04F5980A69CF63A036755F57627EA2E39B3D12FB9CE9EA53FEC543D9",
       "dependencies": [
-        { "id": "com.nikkorap.blueprinter", "version": "2.0.1" }
+        { "id": "com.nikkorap.blueprinter", "version": "2.2.1" }
       ]
     }
   ]

@@ -9,7 +9,7 @@ namespace PB22Trident
     // Read-only: it reads the game's own flight, engine, fuel, power and damage state and only moves needles and
     // switches lamp images. No Harmony, no network, no files. Gauges with no game signal (oil, hydraulics) sit in the
     // green with a slow drift and sag or drop out as the parts behind them are damaged or lost.
-    public class PB22Gauges : MonoBehaviour
+    public partial class PB22Gauges : MonoBehaviour
     {
         private class Needle { public Transform t; public Quaternion rest; public Vector3 restPos; public float angle; }
 
@@ -131,11 +131,9 @@ namespace PB22Trident
                 Set("alt" + s, ft % 1000f / 1000f * 360f, dt, 0f); Set("altk" + s, ft % 10000f / 10000f * 360f, dt, 0f);
             }
             Set("hdg", -ac.transform.eulerAngles.y, dt, 0f);
-            // attitude balls: held level with the real horizon, turned with the aircraft's heading (a gyro ball seen from the seat)
-            var flat = Vector3.ProjectOnPlane(ac.transform.forward, Vector3.up);
-            if (flat.sqrMagnitude < 1e-4f) flat = Vector3.ProjectOnPlane(-ac.transform.up * Mathf.Sign(ac.transform.forward.y), Vector3.up);
-            var levelRot = Quaternion.LookRotation(flat.normalized, Vector3.up);
-            foreach (var b in balls) if (b != null) b.rotation = levelRot;
+            // attitude balls: the horizon line sits behind the fixed aircraft symbol in level flight and moves down when the nose comes up
+            var ball = BallRotation(ac.transform.rotation);
+            foreach (var b in balls) if (b != null) b.localRotation = ball;
             // ---- engines: the same RPM % and thrust kN the engine rows show
             float rpmL = Num(Call(engL, "GetRPMRatio")), rpmR = Num(Call(engR, "GetRPMRatio"));
             Set("rpm_L", -135f + 270f * Mathf.Clamp01(rpmL), dt, 4f); Set("rpm_R", -135f + 270f * Mathf.Clamp01(rpmR), dt, 4f);
@@ -211,14 +209,31 @@ namespace PB22Trident
         {
             Needle n;
             if (!needles.TryGetValue(id, out n) || n.t == null) return;
+            if (Sweeping(id)) { angle = Swept(id, angle); rate = 0f; }   // start-up gauge test
             n.angle = rate <= 0f ? angle : Mathf.Lerp(n.angle, angle, 1f - Mathf.Exp(-dt * rate));
             n.t.localRotation = n.rest * Quaternion.AngleAxis(-n.angle, Vector3.forward);   // pivot z points into the panel
+        }
+
+        // The pilot looks down at a ball in a tilted panel, so the fixed symbol covers the point 12.77 deg above the ball's equator:
+        // that point carries the pitch reading. Only the rear of the ball is seen, so pitch is turned the opposite way to a
+        // ball held level in space, which would show ground in a climb. Rotation is relative to the cockpit.
+        private static Quaternion BallRotation(Quaternion ac)
+        {
+            var f = ac * Vector3.forward; var flat = Vector3.ProjectOnPlane(f, Vector3.up);
+            if (flat.sqrMagnitude < 1e-4f) flat = Vector3.ProjectOnPlane(ac * Vector3.up * -Mathf.Sign(f.y), Vector3.up);
+            var levelRight = Vector3.Cross(Vector3.up, flat.normalized); var levelUp = Vector3.Cross(f, levelRight); var right = ac * Vector3.right;
+            float pitch = Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;
+            float bank = Mathf.Atan2(-Vector3.Dot(right, levelUp), Vector3.Dot(right, levelRight)) * Mathf.Rad2Deg;   // right wing down = positive
+            var sight = Quaternion.Euler(12.77f, 0f, 0f);
+            return Quaternion.AngleAxis(bank, sight * Vector3.forward) * sight * Quaternion.Euler(-pitch, 0f, 0f);
         }
 
         private void Lamp(string name, bool on)
         {
             Behaviour b;
-            if (lamps.TryGetValue(name, out b) && b != null && b.enabled != on) b.enabled = on;
+            if (!lamps.TryGetValue(name, out b) || b == null) return;
+            foreach (var l in testLamps) if (l.img == b) { l.game = on; return; }   // the start-up test has the lamp: it goes back to this
+            if (b.enabled != on) b.enabled = on;
         }
 
         // slow drift of a few percent of the dial, larger once the system is hurt

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Collections;
+using System.Linq;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -423,11 +425,34 @@ namespace PB22Trident
         private void OnDestroy() { CloseLog(); }
 #endif
 
+        private FieldInfo registeredAircraftField;
+        private PropertyInfo missionRunningProperty;
+        private bool registryReviewed;
+        private UnityEngine.Object[] RegisteredAircraft()
+        {
+            // Preserve this plugin's reflection-only dependency on game types.
+            if (!registryReviewed)
+            {
+                const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
+                registeredAircraftField = aircraftType.Assembly.GetType("UnitRegistry")?.GetField("allAircraft", flags);
+                missionRunningProperty = aircraftType.Assembly.GetType("MissionManager")?.GetProperty("IsRunning", flags);
+                registryReviewed = true;
+            }
+            if (missionRunningProperty?.PropertyType == typeof(bool) &&
+                (bool)missionRunningProperty.GetValue(null, null) &&
+                registeredAircraftField?.GetValue(null) is IEnumerable entries)
+                return entries.Cast<UnityEngine.Object>()
+                    .Where(o => o is Component c && c != null && aircraftType.IsInstanceOfType(c) &&
+                        c.gameObject.activeInHierarchy && (c.hideFlags & HideFlags.DontSave) == 0)
+                    .OrderBy(o => o.GetInstanceID()).ToArray();
+            return FindObjectsOfType(aircraftType);
+        }
+
         private void Scan()
         {
             fans.RemoveAll(f => f.t == null || f.engine == null);
             spoilers.RemoveAll(sp => sp.swing == null || sp.upper == null || sp.lower == null);
-            var all = FindObjectsOfType(aircraftType);
+            var all = RegisteredAircraft();
             foreach (var o in all)
             {
                 var ac = (Component)o;
